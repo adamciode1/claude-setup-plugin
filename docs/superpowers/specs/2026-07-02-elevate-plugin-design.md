@@ -95,9 +95,9 @@ claude-setup-plugin/
 │   ├── reviewer.md                 # fresh-context self-review
 │   └── verifier.md                 # evidence checker for gates/loops
 ├── hooks/
-│   └── hooks.json                  # universal hooks only — all config-gated on elevate.json
+│   └── hooks.json                  # universal hooks — per-hook gating semantics in §10
 ├── scripts/                        # Node.js hook entrypoints (cross-platform)
-│   ├── session-start.js  pre-compact.js  safety-net.js  lib/
+│   ├── session-start.js  pre-compact.js  safety-net.js  session-end.js  lib/
 ├── templates/                      # generation templates: CLAUDE.md, rules, hooks, agents, memory bank
 │   └── stacks/                     # per-toolchain recipes (node, python, go, rust, dotnet, generic…)
 └── docs/
@@ -116,6 +116,7 @@ project/
 │   ├── skills/                     # project-specific generated skills (e.g. run-app, new-component)
 │   ├── agents/                     # project-tuned agents (ones needing fields plugins can't ship)
 │   ├── hooks/                      # generated Node hook scripts for this project
+│   ├── elevate/state.json          # session-scoped loop/gate state — gitignored (§9.1)
 │   └── memory/                     # git-committed project memory bank (§8)
 │       ├── context.md  decisions.md  gotchas.md  handoff.md
 └── BACKLOG.md                      # optional, only if autopilot enabled
@@ -126,7 +127,7 @@ project/
 1. **SessionStart** (plugin hook, Node): reads `elevate.json` → injects ≤ ~400 tokens: harness protocol reminder, latest `handoff.md` digest, drift ping ("package.json changed since last `/elevate:update`"). If `elevate.json` is absent and the directory looks like a real project: inject a one-line suggestion to run `/elevate:setup`. Never auto-runs.
 2. **During work**: project hooks enforce gates (format/lint on edit, safety blocks); harness skills (`work`, `verify`, `remember`) are available; agents delegate on demand.
 3. **PreCompact** (plugin hook): snapshots working state into `handoff.md` so compaction never loses the thread.
-4. **Stop** (generated project hook, opt-in): done-gate — blocks completion claims until the project's verify commands have evidence of passing (with loop protection, §9.3).
+4. **Stop** (generated project hook; on by default for `standard`+ presets, confirmed at Phase 3): done-gate — blocks completion claims until the project's verify commands have evidence of passing (with loop protection, §9.2).
 5. **Session end / `/elevate:handoff`**: done / next / non-obvious-context written to the memory bank.
 
 ## 7. Pillar 1 — Bootstrap engine (`/elevate:setup`, `update`, `health`)
@@ -141,9 +142,9 @@ project/
 
 **Phase 3 — Confirmation.** Present the plan as a checklist with per-item rationale + cost, in three bundles: *Core* (CLAUDE.md, permissions, safety hooks, memory — recommended always), *Quality gates* (format/lint/test hooks, done-gate), *Extras* (MCP servers, external plugins, CI review). User approves bundles or cherry-picks. `--yes` flag accepts defaults; `--dry-run` writes nothing and emits the plan as a report.
 
-**Phase 4 — Generation.** Write project artifacts from templates: CLAUDE.md (constitution style, ≤ ~100 lines: commands verified in Phase 1, conventions, architecture pointers, memory-bank pointers); `.claude/settings.json` permissions allowlist derived from detected scripts (directly attacks the 93%-rubber-stamp problem); stack hooks (Node scripts); project skills/agents; memory bank scaffold; `elevate.json`. Every generated file carries provenance markers (`<!-- elevate:managed:start/end -->`) so regeneration preserves user edits outside the markers. Recommended external plugins are installed via their marketplaces rather than reimplemented.
+**Phase 4 — Generation.** Write project artifacts from templates: CLAUDE.md (constitution style, ≤ ~100 lines: commands verified in Phase 1, conventions, architecture pointers, memory-bank pointers); `.claude/settings.json` permissions allowlist derived from detected scripts — directly attacking permission fatigue (Anthropic measured that ~93% of permission prompts get approved, i.e., rubber-stamped rather than reviewed); stack hooks (Node scripts); project skills/agents; memory bank scaffold; `elevate.json`. Markdown artifacts carry provenance markers (`<!-- elevate:managed:start/end -->`) so regeneration preserves user edits outside the markers; JSON artifacts (where comments are invalid) use an **owned-keys** strategy instead — `elevate.json` records the exact key paths elevate manages (e.g., the specific `hooks` entries and `permissions.allow` items it added to `settings.json`), and regeneration only ever rewrites those paths, leaving all other keys untouched (`elevate.json` itself is wholly owned). Recommended external plugins are installed via their marketplaces rather than reimplemented.
 
-**Phase 5 — Verification (the differentiator).** Prove it: run each recorded command (test/lint/format/build) and record exit codes; fire each installed hook once with sample stdin and confirm expected output; parse all generated frontmatter/JSON; confirm marketplace installs registered. Emit a scorecard (✅/❌ per item with evidence); anything failing is fixed or rolled back before setup reports success. If not yet a git repo: offer `git init` + initial commit of generated config.
+**Phase 5 — Verification (the differentiator).** Prove it: run each recorded command (test/lint/format/build) and record exit codes; fire each installed hook once with sample stdin and confirm expected output; parse all generated frontmatter/JSON; confirm marketplace installs registered. Emit a scorecard (✅/❌ per item with evidence). Failures in *elevate's own artifacts* are fixed or rolled back before setup reports success. A *pre-existing red project baseline* (tests/lint already failing before elevate touched anything) never blocks setup: the command is still recorded, `elevate.json` marks that baseline red, the done-gate is generated but left disabled with a scorecard warning, and `/elevate:health` re-checks the baseline and offers to enable the gate once green. If not yet a git repo: offer `git init` + initial commit of generated config.
 
 ### `/elevate:update` — drift sync
 Re-runs Phases 0–2 in diff mode against `elevate.json` provenance: new deps/scripts → propose new gates/skills; removed tools → propose pruning; only touches managed regions. SessionStart drift ping (cheap hash of manifest files) tells the user when running it is worthwhile.
@@ -163,9 +164,9 @@ Layered, file-based, no daemons; native auto-memory is *complemented*, never fou
 
 **L1 bank files** (all with hard size caps enforced by `/consolidate`):
 - `context.md` — project brief: what/why/state, ≤60 lines. Referenced from CLAUDE.md; read on demand.
-- `decisions.md` — append-only ADR-lite: date, decision, why, alternatives rejected. The answer to "why is it like this?" surviving across sessions and machines.
+- `decisions.md` — append-only ADR-lite: date, decision, why, alternatives rejected. The answer to "why is it like this?" surviving across sessions and machines. Append-only applies to entries; when the size cap trips, `/consolidate` rolls the oldest entries into `decisions-archive.md` (summarized — never silently deleted).
 - `gotchas.md` — non-obvious constraints discovered the hard way ("tests need DB container first").
-- `handoff.md` — latest only: **done / next / non-obvious context / open questions**. ≤40 lines. Digest (≤ ~200 tokens) injected every SessionStart; previous handoffs append to a rotating log.
+- `handoff.md` — latest only: **done / next / non-obvious context / open questions**. ≤40 lines. Digest (≤ ~200 tokens) injected every SessionStart; previous handoffs append to `.claude/memory/handoff-log.md` (rotating, ~200-line cap, oldest trimmed by `/consolidate`).
 
 **Rituals (the part that makes memory real):**
 - `/elevate:handoff` — write handoff before ending; also invoked by Claude when it senses session end. PreCompact hook auto-snapshots so compaction can't destroy the thread.
@@ -185,17 +186,17 @@ Scale-adaptive pipeline; small tasks (one-sentence diff) skip ceremony automatic
 5. **Verify** — `/elevate:verify`: run test + lint + build; *evidence required* (command, exit code, output digest) before any "done" claim.
 6. **Capture & commit** — decisions/gotchas to the bank; commit checkpoint with a descriptive message.
 
-State for long tasks persists in `.claude/elevate/state.json` (files as state — survives compaction; GSD/Ralph pattern).
+State for long tasks persists in `.claude/elevate/state.json` (files as state — survives compaction; GSD/Ralph pattern). It is session-scoped and **gitignored** (setup adds the entry): it holds the in-progress-task flag, done-gate block counters, and pointers to the latest verify evidence — written by `work`/`autopilot`/`verify`, read by the done-gate and statusline. Single-writer assumption: one interactive session per checkout; parallel sessions should use git worktrees, each carrying its own state.
 
-### 9.2 Done-gate (opt-in Stop hook, generated per project)
-When enabled and a "task in progress" flag is set, the Stop hook checks: verify evidence recorded this session? uncommitted tree? plan items unfinished? If unmet → `{"decision":"block","reason":"…run /elevate:verify…"}`. **Loop protections (all mandatory):** respect `stop_hook_active`; max 3 consecutive blocks per session (counter in state.json); global disable flag in `elevate.json`; malformed-output = fail-open. Generated into project settings (not plugin hooks.json) to dodge the plugin-Stop-hook continuation bug and to embed project commands.
+### 9.2 Done-gate (Stop hook, generated per project; on by default in the Quality-gates bundle for `standard`+ presets, off for `minimal` — confirmed at setup Phase 3)
+When enabled, the baseline is green (§7 Phase 5), and a "task in progress" flag is set, the Stop hook checks: verify evidence recorded this session? uncommitted tree? plan items unfinished? If unmet → `{"decision":"block","reason":"…run /elevate:verify…"}`. **Loop protections (all mandatory):** respect `stop_hook_active`; max 3 consecutive blocks per session (counter in state.json); global disable flag in `elevate.json`; malformed-output = fail-open. Generated into project settings (not plugin hooks.json) to dodge the plugin-Stop-hook continuation bug and to embed project commands.
 
 ### 9.3 `/elevate:autopilot` — autonomous loop (opt-in, M4)
 Ralph-style, but in-session and guarded: drives `BACKLOG.md` top-to-bottom; **one item per iteration** in a fresh subagent context; deterministic merge gate (tests must pass → commit; else revert and record failure note); caps: `--max-iterations` (primary safety), max wall-clock, optional cost ceiling; `/elevate:autopilot cancel` kill switch; explicit anti-reward-hacking instructions (no placeholders, search-before-assuming-missing). Failure notes feed back into the backlog rather than retrying blindly.
 
 ## 10. Pillar 4 — Guardrails & quality gates (hooks)
 
-**Shipped in plugin (universal, Node.js, config-gated — no-op without `elevate.json`):**
+**Shipped in plugin (universal, Node.js). Gating is per-hook:** SessionStart always runs but *branches* on `elevate.json` presence (full injection when elevated; a one-line setup suggestion otherwise); the PreToolUse safety net is always-on by design (catastrophe prevention shouldn't require opt-in); PreCompact and SessionEnd are fully gated — they no-op without `elevate.json`. The non-elevated footprint budget in §12 accounts for exactly this behavior.
 | Event | Behavior |
 |---|---|
 | SessionStart | Context injection / setup suggestion (§6.3); `watchPaths` on elevate.json |
@@ -215,7 +216,7 @@ Ralph-style, but in-session and guarded: drives `BACKLOG.md` top-to-bottom; **on
 
 **P7 Self-maintenance.** `/elevate:retro` mines the session transcript hookify-style: repeated corrections → proposed hooks/rules; ignored instructions → CLAUDE.md rewording; unused automations → prune list. Usage telemetry (local JSONL in `$CLAUDE_PLUGIN_DATA`, no network) records which generated automations actually fire, feeding `/health` pruning. Cross-project preference profile (e.g., "user always wants conventional commits") accumulates in `$CLAUDE_PLUGIN_DATA/profile.json` and pre-seeds future setups.
 
-**P8 Session UX.** Statusline generator (opt-in): model · context% · cost · branch · current task from state.json. Keybinding/permission ergonomics: the curated allowlist plus optional `fewer-permission-prompts`-style transcript scan on `/health`. Optional CI: generate a GitHub Actions Claude review workflow (M4, opt-in).
+**P8 Session UX.** Statusline generator (opt-in): model · context% · cost · branch · current task from state.json. Permission ergonomics: the curated allowlist plus an optional transcript scan on `/health` that proposes additional allowlist entries from this project's actual prompt history. Optional CI: generate a GitHub Actions Claude review workflow (M4, opt-in).
 
 ## 12. Component inventory & invocation control
 
@@ -238,9 +239,9 @@ Ralph-style, but in-session and guarded: drives `BACKLOG.md` top-to-bottom; **on
 
 Knowledge content (stack recipes, templates, protocol text) lives in `setup/references/` — zero standing description cost.
 
-**Agents (4):** `analyst` (read-only, haiku/sonnet, fast scans), `curator` (sonnet, recommendation + costing), `reviewer` (sonnet/opus, fresh-context diff review), `verifier` (haiku, cheap evidence checks for gates). Project-generated agents (e.g., a stack-tuned reviewer with `permissionMode` or project MCP access) are written to `.claude/agents/` because plugins can't ship those fields.
+**Agents (4):** `analyst` (read-only, haiku/sonnet, fast scans), `curator` (sonnet, recommendation + costing), `reviewer` (sonnet/opus, fresh-context diff review), `verifier` (haiku — checks that verification evidence *exists and is current*; pass/fail itself is always decided by command exit codes per §14, never by LLM judgment). Project-generated agents (e.g., a stack-tuned reviewer with `permissionMode` or project MCP access) are written to `.claude/agents/` because plugins can't ship those fields.
 
-**Context budget targets:** non-elevated project: < ~500 tokens (skill descriptions + dormant hooks only). Elevated project: < ~3k tokens total standing overhead (descriptions + SessionStart injection + agent listings). `/health` reports actuals against these numbers.
+**Context budget targets:** the budget closes because the 7 user-only skills use `disable-model-invocation`, whose descriptions are *hidden from the model* — only the 5 dual-invocable skills (~450 tokens of descriptions) plus dormant hooks load by default. Non-elevated project: < ~500 tokens standing. Elevated project: < ~3k tokens total standing overhead (descriptions + SessionStart injection + agent listings). `/health` reports actuals against these numbers.
 
 ## 13. The `elevate.json` contract (generated, committed)
 
@@ -253,6 +254,7 @@ Knowledge content (stack recipes, templates, protocol text) lives in `setup/refe
     "test": "pnpm test", "lint": "pnpm lint", "format": "pnpm format",
     "build": "pnpm build", "run": "pnpm dev", "typecheck": "pnpm typecheck"
   },
+  "baselines": { "test": "passing", "lint": "passing" },  // observed at setup/update — a red baseline keeps the done-gate disabled (§7 Phase 5)
   "gates": { "formatOnEdit": true, "testOnEdit": false, "doneGate": true, "safetyNet": true },
   "loops": { "autopilot": { "enabled": false, "maxIterations": 10, "maxMinutes": 120 } },
   "memory": { "bank": ".claude/memory", "injectHandoff": true, "capsLines": { "handoff": 40, "context": 60 } },
@@ -283,8 +285,8 @@ Single source of truth read by every plugin hook and skill; hand-editable; schem
 | Milestone | Contents | Exit criterion |
 |---|---|---|
 | **M0 Skeleton** | plugin.json, marketplace.json, repo layout, Node script harness + shared lib, CI (`claude plugin validate` + hook unit tests), dev loop via `--plugin-dir` | plugin installs from GitHub; `/elevate:health` stub answers |
-| **M1 MVP bootstrap + memory** | `setup` Phases 0–5 for core bundle (CLAUDE.md, permissions, safety hooks, memory bank, elevate.json), SessionStart/PreCompact hooks, `handoff`/`resume`/`remember`, basic `health` | fresh project → elevated + verified scorecard; handoff survives a session boundary; dogfooded on 2 real projects |
-| **M2 Loops + gates** | `work`, `verify`, `reviewer` agent, done-gate, stack quality-gate library (node/python/go/rust/dotnet/generic), `update` drift sync, `consolidate` GC | `/elevate:work` completes a real feature TDD-style with evidence; gates fire on all fixture stacks incl. Windows |
+| **M1 MVP bootstrap + memory** | `setup` Phases 0–5 for core bundle (CLAUDE.md, permissions, safety hooks, memory bank, elevate.json), `analyst` agent, SessionStart/PreCompact/SessionEnd hooks, `handoff`/`resume`/`remember`, basic `health` | fresh project → elevated + verified scorecard; handoff survives a session boundary; dogfooded on 2 real projects |
+| **M2 Loops + gates** | `work`, `verify`, `reviewer` + `verifier` agents, done-gate, stack quality-gate library (node/python/go/rust/dotnet/generic), `update` drift sync, `consolidate` GC | `/elevate:work` completes a real feature TDD-style with evidence; gates fire on all fixture stacks incl. Windows |
 | **M3 Discovery + self-maintenance** | full `curator` (token costing, marketplace/live signals), MCP/plugin recommendations, `retro` mining, `context-audit`, telemetry + pruning, statusline | setup on a Supabase/Next.js fixture recommends sensible externals within budget; retro converts a seeded correction into a hook |
 | **M4 Autonomy + polish** | `autopilot` with caps, optional CI review generation, preference profile, docs site/readme, marketplace publish + version discipline | overnight autopilot clears a 5-item backlog on a fixture repo without human input, all gates green |
 
