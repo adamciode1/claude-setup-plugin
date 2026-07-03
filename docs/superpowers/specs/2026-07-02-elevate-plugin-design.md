@@ -72,7 +72,7 @@ Three research passes (official docs on plugins; official docs on the full capab
 ✅ Central updates; tiny project footprint. ❌ Impossible in practice: permissions, Stop-hook gates, stack-specific commands, and full-featured agents *cannot* be shipped by plugins (§4 constraints); generic runtime hooks would have to re-detect the toolchain on every event (slow, fragile); context tax lands on every project including ones that never opted in.
 
 **C. Hybrid factory + runtime — RECOMMENDED.**
-Universal, project-agnostic machinery lives in the plugin (setup/loop/memory skills, analysis agents, config-gated universal hooks, templates). Project-specific artifacts are *generated* into the repo (CLAUDE.md, permission allowlist, stack hooks, project agents, memory bank, the `elevate.json` contract). Universal hooks read `elevate.json` and no-op when absent — so central updates flow through the plugin while per-project behavior stays local, explicit, and committable.
+Universal, project-agnostic machinery lives in the plugin (setup/loop/memory skills, analysis agents, universal hooks, templates). Project-specific artifacts are *generated* into the repo (CLAUDE.md, permission allowlist, stack hooks, project agents, memory bank, the `elevate.json` contract). Universal hooks are per-hook gated on `elevate.json` (§10): fully featured when elevated, minimal suggestion/safety behavior otherwise — so central updates flow through the plugin while per-project behavior stays local, explicit, and committable.
 
 This is partly forced by platform constraints and matches how the strongest ecosystem players behave (superpowers = runtime; GSD = files-as-state; claude-code-setup = analysis). Approach C is the design below.
 
@@ -147,7 +147,7 @@ project/
 **Phase 5 — Verification (the differentiator).** Prove it: run each recorded command (test/lint/format/build) and record exit codes; fire each installed hook once with sample stdin and confirm expected output; parse all generated frontmatter/JSON; confirm marketplace installs registered. Emit a scorecard (✅/❌ per item with evidence). Failures in *elevate's own artifacts* are fixed or rolled back before setup reports success. A *pre-existing red project baseline* (tests/lint already failing before elevate touched anything) never blocks setup: the command is still recorded, `elevate.json` marks that baseline red, the done-gate is generated but left disabled with a scorecard warning, and `/elevate:health` re-checks the baseline and offers to enable the gate once green. If not yet a git repo: offer `git init` + initial commit of generated config.
 
 ### `/elevate:update` — drift sync
-Re-runs Phases 0–2 in diff mode against `elevate.json` provenance: new deps/scripts → propose new gates/skills; removed tools → propose pruning; only touches managed regions. SessionStart drift ping (cheap hash of manifest files) tells the user when running it is worthwhile.
+Re-runs Phases 0–2 in diff mode against `elevate.json` provenance: new deps/scripts → propose new gates/skills; removed tools → propose pruning. Accepted changes flow through the same Phase 4–5 generate-and-verify path (including a baseline re-probe for changed commands), and only managed regions are touched. SessionStart drift ping (cheap hash of manifest files) tells the user when running it is worthwhile.
 
 ### `/elevate:health` — audit
 Checks: CLAUDE.md length/staleness (against the ~100-line target), skill-description budget pressure, hooks still executing (re-fires self-tests), memory-bank staleness (entries referencing files changed since written — git cross-check), unused generated automations (candidates to prune), permission gaps observed this session. Output: graded report + one-command fixes.
@@ -196,7 +196,7 @@ Ralph-style, but in-session and guarded: drives `BACKLOG.md` top-to-bottom; **on
 
 ## 10. Pillar 4 — Guardrails & quality gates (hooks)
 
-**Shipped in plugin (universal, Node.js). Gating is per-hook:** SessionStart always runs but *branches* on `elevate.json` presence (full injection when elevated; a one-line setup suggestion otherwise); the PreToolUse safety net is always-on by design (catastrophe prevention shouldn't require opt-in); PreCompact and SessionEnd are fully gated — they no-op without `elevate.json`. The non-elevated footprint budget in §12 accounts for exactly this behavior.
+**Shipped in plugin (universal, Node.js). Gating is per-hook:** SessionStart always runs but *branches* on `elevate.json` presence (full injection when elevated; a one-line setup suggestion otherwise); the PreToolUse safety net is always-on by design (catastrophe prevention shouldn't require opt-in; the `gates.safetyNet` toggle in `elevate.json` governs only the *generated project* guards — the plugin's own net is silenced only by disabling the plugin); PreCompact and SessionEnd are fully gated — they no-op without `elevate.json`. The non-elevated footprint budget in §12 accounts for exactly this behavior.
 | Event | Behavior |
 |---|---|
 | SessionStart | Context injection / setup suggestion (§6.3); `watchPaths` on elevate.json |
@@ -241,7 +241,7 @@ Knowledge content (stack recipes, templates, protocol text) lives in `setup/refe
 
 **Agents (4):** `analyst` (read-only, haiku/sonnet, fast scans), `curator` (sonnet, recommendation + costing), `reviewer` (sonnet/opus, fresh-context diff review), `verifier` (haiku — checks that verification evidence *exists and is current*; pass/fail itself is always decided by command exit codes per §14, never by LLM judgment). Project-generated agents (e.g., a stack-tuned reviewer with `permissionMode` or project MCP access) are written to `.claude/agents/` because plugins can't ship those fields.
 
-**Context budget targets:** the budget closes because the 7 user-only skills use `disable-model-invocation`, whose descriptions are *hidden from the model* — only the 5 dual-invocable skills (~450 tokens of descriptions) plus dormant hooks load by default. Non-elevated project: < ~500 tokens standing. Elevated project: < ~3k tokens total standing overhead (descriptions + SessionStart injection + agent listings). `/health` reports actuals against these numbers.
+**Context budget targets:** the budget closes because the 7 user-only skills use `disable-model-invocation`, whose descriptions are *hidden from the model* — only the 5 dual-invocable skills (~450 tokens of descriptions) plus the near-zero-cost universal hooks (§10) are active by default. Non-elevated project: < ~500 tokens standing. Elevated project: < ~3k tokens total standing overhead (descriptions + SessionStart injection + agent listings). `/health` reports actuals against these numbers.
 
 ## 13. The `elevate.json` contract (generated, committed)
 
@@ -254,11 +254,14 @@ Knowledge content (stack recipes, templates, protocol text) lives in `setup/refe
     "test": "pnpm test", "lint": "pnpm lint", "format": "pnpm format",
     "build": "pnpm build", "run": "pnpm dev", "typecheck": "pnpm typecheck"
   },
-  "baselines": { "test": "passing", "lint": "passing" },  // observed at setup/update — a red baseline keeps the done-gate disabled (§7 Phase 5)
+  "baselines": { "test": "passing", "lint": "passing" },  // observed at setup, re-probed by /update (changed commands) and /health — red keeps the done-gate disabled (§7 Phase 5)
   "gates": { "formatOnEdit": true, "testOnEdit": false, "doneGate": true, "safetyNet": true },
   "loops": { "autopilot": { "enabled": false, "maxIterations": 10, "maxMinutes": 120 } },
   "memory": { "bank": ".claude/memory", "injectHandoff": true, "capsLines": { "handoff": 40, "context": 60 } },
-  "provenance": { "elevateVersion": "0.1.0", "setupAt": "2026-07-02", "manifestHash": "…" }
+  "provenance": {
+    "elevateVersion": "0.1.0", "setupAt": "2026-07-02", "manifestHash": "…",
+    "ownedPaths": { ".claude/settings.json": ["permissions.allow[elevate-added]", "hooks.PostToolUse[elevate-added]"] }  // exact JSON key paths elevate manages (§7 Phase 4)
+  }
 }
 ```
 Single source of truth read by every plugin hook and skill; hand-editable; schema-validated by `/health`.
