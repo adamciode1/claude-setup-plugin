@@ -1,0 +1,11 @@
+{
+  "name": "elevate-plugin-dev",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dev harness for the elevate Claude Code plugin (the plugin itself is zero-dependency)",
+  "scripts": {
+    "test": "node --test",
+    "validate": "node scripts/validate-repo.js"
+  },
+  "engines": { "node": ">=20" }
+}
