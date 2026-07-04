@@ -5,10 +5,25 @@ description: Audit the elevate harness in this project — config validity, memo
 
 # elevate health
 
-M0 stub — full audit lands with the M1 bootstrap (plan Task 18 replaces this body).
+Run every check; collect ✅/⚠️/❌ with one evidence line each. Read-only except where the user
+approves a fix.
 
-1. Read `${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json` and report the installed elevate version.
-2. Look for `.claude/elevate.json` in the current project (walk up from cwd).
-   - If absent: report "Not elevated — run /elevate:setup to bootstrap this project." and stop.
-   - If present: parse it and check the required keys (`version: 1`, `commands`, `gates`, `memory.bank`). Report each check as ✅/❌ with one line of detail.
-3. End with a one-line summary: `elevate <version> — <n> checks passed, <m> failed`.
+1. **Installed** — read `${CLAUDE_SKILL_DIR}/../../.claude-plugin/plugin.json`; report version.
+2. **Elevated** — find `.claude/elevate.json` walking up from cwd. Absent → report "not
+   elevated — /elevate:setup" and STOP (that's the whole report).
+3. **Contract valid** — parse it; check `version === 1`, `commands`, `gates`, `memory.bank`.
+4. **Hook self-tests** — run `node ${CLAUDE_SKILL_DIR}/../../scripts/<s>.js --self-test` for
+   session-start, pre-compact, session-end, safety-net; expect `OK` ×4.
+5. **Baselines fresh** — re-run `commands.test` (and lint if present). Compare with
+   `baselines`: green→green ✅ · red→green: offer to update `baselines` to "passing" ·
+   green→red ⚠️ regression — say so bluntly · red→red ⚠️ still failing (gates stay off).
+6. **Drift** — recompute the manifest hash (`hashManifests` via node one-liner against the
+   plugin's `scripts/lib/elevate-config.js`) vs `provenance.manifestHash`; mismatch → ⚠️
+   "/elevate:update pending (M2)" note.
+7. **Memory caps** — line counts vs `memory.capsLines` + contract caps (decisions 150 /
+   gotchas 80 / context 60 / handoff 40); overruns → ⚠️ consolidation due.
+8. **CLAUDE.md** — exists, managed markers intact, ≤100 lines managed block; total file length
+   reported.
+9. **Hook errors** — read the tail of `$CLAUDE_PLUGIN_DATA/logs/elevate.log` if present; any
+   `fatal` lines in the last 50 → ❌ with the line.
+10. **Report** — grade table + one-line overall verdict + the single most useful next action.
