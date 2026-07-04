@@ -1,0 +1,13 @@
+{
+  "name": "elevate-marketplace",
+  "description": "Marketplace hosting the elevate plugin",
+  "owner": { "name": "Adam Kramti", "email": "adamelkramti@gmail.com" },
+  "plugins": [
+    {
+      "name": "elevate",
+      "source": "./",
+      "description": "Bootstrap any project: analyzed setup, memory, guardrails, loops — verified.",
+      "category": "productivity"
+    }
+  ]
+}
