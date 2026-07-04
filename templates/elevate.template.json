@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "preset": "{{PRESET}}",
+  "stack": {
+    "languages": ["{{LANG}}"],
+    "frameworks": ["{{FRAMEWORK}}"],
+    "packageManager": "{{PKG_MANAGER}}"
+  },
+  "commands": {
+    "test": "{{TEST_CMD}}"
+  },
+  "baselines": {
+    "test": "{{TEST_BASELINE}}"
+  },
+  "gates": {
+    "formatOnEdit": false,
+    "testOnEdit": false,
+    "doneGate": false,
+    "safetyNet": true
+  },
+  "loops": {
+    "autopilot": { "enabled": false, "maxIterations": 10, "maxMinutes": 120 }
+  },
+  "memory": {
+    "bank": ".claude/memory",
+    "injectHandoff": true,
+    "capsLines": { "handoff": 40, "context": 60 }
+  },
+  "provenance": {
+    "elevateVersion": "0.1.0",
+    "setupAt": "{{ISO_DATE}}",
+    "manifestHash": "{{MANIFEST_HASH}}",
+    "ownedPaths": { ".claude/settings.json": ["permissions.allow", "permissions.deny", "permissions.ask"] }
+  }
+}
