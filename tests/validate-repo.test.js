@@ -31,6 +31,22 @@ test('validator fails on a repo with a broken plugin.json', () => {
   assert.match(res.stdout, /marketplace\.json missing/);
 });
 
+test('validator handles CRLF line endings (Windows autocrlf checkouts)', () => {
+  const crlf = fs.mkdtempSync(path.join(os.tmpdir(), 'elevate-crlf-'));
+  fs.mkdirSync(path.join(crlf, '.claude-plugin'));
+  fs.writeFileSync(path.join(crlf, '.claude-plugin', 'plugin.json'),
+    JSON.stringify({ name: 'elevate', description: 'x', version: '0.0.1' }));
+  fs.writeFileSync(path.join(crlf, '.claude-plugin', 'marketplace.json'),
+    JSON.stringify({ name: 'm', owner: { name: 'x' }, plugins: [{ name: 'elevate', source: './' }] }));
+  const skillDir = path.join(crlf, 'skills', 'windowsy');
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'),
+    '---\r\nname: windowsy\r\ndescription: short and valid\r\ndisable-model-invocation: true\r\n---\r\nbody\r\n');
+  const res = runValidator(crlf);
+  assert.strictEqual(res.status, 0, res.stdout);
+  assert.match(res.stdout, /validate-repo: OK/);
+});
+
 test('validator rejects model-visible skill descriptions over 400 chars', () => {
   const bad = fs.mkdtempSync(path.join(os.tmpdir(), 'elevate-desc-'));
   fs.mkdirSync(path.join(bad, '.claude-plugin'));

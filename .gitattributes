@@ -1,0 +1,3 @@
+# Keep repo files LF everywhere — hook scripts and frontmatter parsers must behave
+# identically on Windows (autocrlf) and POSIX checkouts.
+* text=auto eol=lf

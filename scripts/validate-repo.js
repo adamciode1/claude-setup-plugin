@@ -25,7 +25,8 @@ function readJson(rel) {
 }
 
 function parseFrontmatter(file) {
-  const text = fs.readFileSync(file, 'utf8');
+  // Normalize CRLF: Windows autocrlf checkouts hand us \r\n, which would break the line regex.
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   if (!text.startsWith('---')) return null;
   const end = text.indexOf('\n---', 3);
   if (end === -1) return null;
