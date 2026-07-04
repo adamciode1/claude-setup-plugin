@@ -22,7 +22,9 @@ if (process.argv.includes('--self-test')) {
   const ok = require('./lib/memory-files').appendSnapshot(bank, 'self-test') === true;
   console.log(ok ? 'pre-compact self-test: OK' : 'pre-compact self-test: FAIL');
   process.exit(ok ? 0 : 1);
-} else {
+} else if (require.main === module) {
   try { main(); } catch (e) { log(`pre-compact fatal: ${e}`); }
   process.exit(0);
+} else {
+  module.exports = { main };
 }

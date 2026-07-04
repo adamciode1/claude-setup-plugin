@@ -23,7 +23,9 @@ if (process.argv.includes('--self-test')) {
   const ok = require('./lib/memory-files').pruneStaleState(root) === false;
   console.log(ok ? 'session-end self-test: OK' : 'session-end self-test: FAIL');
   process.exit(ok ? 0 : 1);
-} else {
+} else if (require.main === module) {
   try { main(); } catch (e) { log(`session-end fatal: ${e}`); }
   process.exit(0);
+} else {
+  module.exports = { main };
 }

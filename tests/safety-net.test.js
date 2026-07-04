@@ -30,6 +30,14 @@ test('denies force-push touching main/master, allows lease and feature branches'
   assert.strictEqual(decide('git push --force origin feature-x'), null);
 });
 
+test('denies catastrophic deletes hidden in command chains or behind whitespace', () => {
+  assert.strictEqual(decide('rm -rf ./build && rm -rf /'), 'deny');
+  assert.strictEqual(decide('  rm -rf /'), 'deny');
+  assert.strictEqual(decide('rd /s /q build & rd /s /q C:\\'), 'deny');
+  assert.strictEqual(decide('Remove-Item -Recurse -Force ./build; Remove-Item -Recurse -Force C:\\'), 'deny');
+  assert.strictEqual(decide('rm -rf ./build && npm test'), null);
+});
+
 test('asks on git reset --hard', () => {
   assert.strictEqual(decide('git reset --hard HEAD~1'), 'ask');
 });

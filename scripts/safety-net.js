@@ -6,25 +6,29 @@ const { readStdinJson, writeOutput, log } = require('./lib/io');
 const ROOTISH = /^["']?(\/|~[\/\\]?|[A-Za-z]:[\/\\]?)["']?$/;
 
 function rmTargetsRoot(cmd) {
-  const m = cmd.match(/(?:^|[;&|]\s*)(?:sudo\s+)?rm\s+([^;&|]+)/);
-  if (!m) return false;
-  const args = m[1].trim().split(/\s+/);
-  const flagStr = args.filter((a) => a.startsWith('-')).join(' ');
-  const recursive = /(?:^|\s)-[a-zA-Z]*r|--recursive/.test(flagStr);
-  const force = /(?:^|\s)-[a-zA-Z]*f|--force/.test(flagStr);
-  if (!recursive || !force) return false;
-  return args.filter((a) => !a.startsWith('-')).some((t) => ROOTISH.test(t) || t === '/*');
+  // Every rm segment in a chain is inspected — a benign delete must not mask a catastrophic one.
+  for (const m of cmd.matchAll(/(?:^|[;&|])\s*(?:sudo\s+)?rm\s+([^;&|]+)/g)) {
+    const args = m[1].trim().split(/\s+/);
+    const flagStr = args.filter((a) => a.startsWith('-')).join(' ');
+    const recursive = /(?:^|\s)-[a-zA-Z]*r|--recursive/.test(flagStr);
+    const force = /(?:^|\s)-[a-zA-Z]*f|--force/.test(flagStr);
+    if (recursive && force
+      && args.filter((a) => !a.startsWith('-')).some((t) => ROOTISH.test(t) || t === '/*')) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function winDeleteTargetsRoot(cmd) {
-  const rd = cmd.match(/\b(?:rd|rmdir)\s+([^;&|]+)/i);
-  if (rd && /\/s\b/i.test(rd[1])) {
-    const targets = rd[1].trim().split(/\s+/).filter((t) => !/^\/[sq]$/i.test(t));
+  for (const m of cmd.matchAll(/\b(?:rd|rmdir)\s+([^;&|]+)/gi)) {
+    if (!/\/s\b/i.test(m[1])) continue;
+    const targets = m[1].trim().split(/\s+/).filter((t) => !/^\/[sq]$/i.test(t));
     if (targets.some((t) => ROOTISH.test(t))) return true;
   }
-  const ri = cmd.match(/\bRemove-Item\s+([^;&|]+)/i);
-  if (ri && /-Recurse\b/i.test(ri[1]) && /-Force\b/i.test(ri[1])) {
-    const targets = ri[1].trim().split(/\s+/).filter((t) => !t.startsWith('-'));
+  for (const m of cmd.matchAll(/\bRemove-Item\s+([^;&|]+)/gi)) {
+    if (!/-Recurse\b/i.test(m[1]) || !/-Force\b/i.test(m[1])) continue;
+    const targets = m[1].trim().split(/\s+/).filter((t) => !t.startsWith('-'));
     if (targets.some((t) => ROOTISH.test(t))) return true;
   }
   return false;
@@ -87,6 +91,10 @@ function selfTest() {
     ['sudo rm -rf ~', 'deny'],
     ['rd /s /q C:\\', 'deny'],
     ['rm -rf ./build', null],
+    ['rm -rf ./build && rm -rf /', 'deny'],
+    ['  rm -rf /', 'deny'],
+    ['rd /s /q build & rd /s /q C:\\', 'deny'],
+    ['rm -rf ./build && npm test', null],
     ['git push --force origin main', 'deny'],
     ['git push --force-with-lease origin main', null],
     ['git reset --hard HEAD~1', 'ask'],
