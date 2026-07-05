@@ -10,6 +10,7 @@ const { digestHandoff } = require('./lib/memory-files');
 const PROTOCOL = [
   '[elevate] This project is elevated. Session protocol:',
   '- Never claim a task is done without running the verify commands from .claude/elevate.json and showing the result.',
+  '- Non-trivial tasks: run them through /elevate:work (plan, TDD, review, verify).',
   '- Capture durable decisions and gotchas as they happen: /elevate:remember.',
   '- Before ending a session or after finishing significant work: /elevate:handoff.'
 ].join('\n');

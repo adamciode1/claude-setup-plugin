@@ -12,9 +12,14 @@ approves a fix.
 2. **Elevated** — find `.claude/elevate.json` walking up from cwd. Absent → report "not
    elevated — /elevate:setup" and STOP (that's the whole report).
 3. **Contract valid** — parse it; check `version === 1`, `commands`, `gates`, `memory.bank`.
-4. **Hook self-tests** — run `node ${CLAUDE_SKILL_DIR}/../../scripts/<s>.js --self-test` for
-   session-start, pre-compact, session-end, safety-net; expect `OK` ×4.
-5. **Baselines fresh** — re-run `commands.test` (and lint if present). Compare with
+4. **Hook self-tests** — plugin: `node ${CLAUDE_SKILL_DIR}/../../scripts/<s>.js --self-test` for
+   session-start, pre-compact, session-end, safety-net; expect `OK` ×4. Generated (when
+   present): `node .claude/hooks/done-gate.js --self-test` and
+   `node .claude/hooks/quality-gate.js --self-test`; version drift between
+   `.claude/hooks/*.js` and the plugin's `templates/hooks/*.js` (compare the
+   `template-version` line) → ⚠️ suggest `/elevate:update`.
+5. **Baselines fresh** — run `node ${CLAUDE_SKILL_DIR}/../../scripts/verify.js <root>`
+   (records evidence as a bonus). Compare its results with
    `baselines`: green→green ✅ · red→green: offer to update `baselines` to "passing" ·
    green→red ⚠️ regression — say so bluntly · red→red ⚠️ still failing (gates stay off).
 6. **Drift** — recompute the manifest hash (`hashManifests` via node one-liner against the
