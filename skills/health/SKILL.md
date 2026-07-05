@@ -31,4 +31,12 @@ approves a fix.
    reported.
 9. **Hook errors** — read the tail of `$CLAUDE_PLUGIN_DATA/logs/elevate.log` if present; any
    `fatal` lines in the last 50 → ❌ with the line.
-10. **Report** — grade table + one-line overall verdict + the single most useful next action.
+10. **Usage pruning** — read counts:
+    `node -e "console.log(JSON.stringify(require('${CLAUDE_SKILL_DIR}/../../scripts/lib/telemetry.js').readCounts(process.cwd(), 14)))"`
+    (from the project root). With ≥10 `session` events in the window:
+    - `format` = 0 while `gates.formatOnEdit` is true → suggest disabling it (unused cost).
+    - `verify-green` = 0 → the verify ritual isn't landing; recommend /elevate:work usage.
+    - `done-gate-block` > `session` count → the gate is fighting the workflow; coach on
+      running /elevate:verify earlier, or offer the toggle.
+    Fewer than 10 sessions → skip this check (insufficient data), say so.
+11. **Report** — grade table + one-line overall verdict + the single most useful next action.
