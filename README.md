@@ -31,6 +31,8 @@ force-push to main, hard resets), SessionEnd housekeeping.
 - `/elevate:verify` — run the project's checks and record done-gate evidence.
 - `/elevate:update` — sync config after dependency/toolchain drift.
 - `/elevate:consolidate` — garbage-collect the memory bank.
+- `/elevate:retro` — turn this session's corrections into enforced config.
+- `/elevate:context-audit` — measure and trim your standing context footprint.
 
 ## Install
 
@@ -59,7 +61,7 @@ E2E: `docs/superpowers/verification/m1-e2e-protocol.md` (latest results: `2026-0
 | M0 | Plugin skeleton, shared libs, validator, CI (ubuntu+windows × node 20+24) | ✅ shipped |
 | M1 | Bootstrap engine (setup phases 0–5), memory system, universal hooks, health | ✅ shipped (v0.1.0) |
 | M2 | `/work` loop, `/verify`, done-gate, stack quality-gate library, `/update`, `/consolidate` | ✅ shipped (v0.2.0) |
-| M3 | Discovery engine (token-cost-aware MCP/plugin curation), `/retro`, statusline | planned |
+| M3 | Discovery engine (token-cost-aware MCP/plugin curation), `/retro`, statusline | ✅ shipped (v0.3.0) |
 | M4 | `/autopilot` (capped autonomous loop), CI review generation, preference profile | planned |
 
 ## Design docs
