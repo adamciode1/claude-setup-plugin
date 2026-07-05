@@ -41,3 +41,21 @@ dated copy of this file (e.g. `2026-07-XX-m1-e2e-results.md`) with actual output
 18. In the green fixture: hand-edit CLAUDE.md BELOW the managed block; add a custom
     permission entry. Re-run `/elevate:setup --yes` → confirm both survive (managed regions
     regenerated, user content byte-identical).
+
+## M2 flows (gates + loop)
+
+19. In the green elevated fixture, re-run `/elevate:setup --yes` (or `/elevate:update`) so
+    the Quality-gates bundle generates: verify `.claude/hooks/done-gate.js` and
+    `.claude/hooks/quality-gate.js` exist and `gates.doneGate` is `true`.
+20. Mechanical gate check (no session needed), from the fixture root:
+    `node <plugin>/scripts/lib/elevate-state.js . start-task "e2e"` then
+    `echo {"cwd":"."} | node .claude/hooks/done-gate.js` → block JSON;
+    `node <plugin>/scripts/verify.js .` → OK; the same echo again → empty (allow);
+    `node <plugin>/scripts/lib/elevate-state.js . end-task`.
+21. Live: `/elevate:work add a subtract function with tests` → observe all six stations,
+    including the reviewer dispatch and verify evidence; try to end the session mid-task →
+    done-gate blocks with the /elevate:verify reason.
+22. Edit `src/add.js` in-session → quality-gate formats it (if a formatter was configured).
+23. Bloat `decisions.md` past 150 lines → `/elevate:consolidate` → archive created, caps green.
+24. Bump a dependency in package.json → new session shows the drift ping → `/elevate:update`
+    proposes the change, re-verifies, scorecard green.
