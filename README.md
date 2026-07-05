@@ -33,6 +33,7 @@ force-push to main, hard resets), SessionEnd housekeeping.
 - `/elevate:consolidate` — garbage-collect the memory bank.
 - `/elevate:retro` — turn this session's corrections into enforced config.
 - `/elevate:context-audit` — measure and trim your standing context footprint.
+- `/elevate:autopilot [--max-iterations N]` — capped autonomous loop over BACKLOG.md (reverts failed items; `cancel` to stop).
 
 ## Install
 
@@ -46,7 +47,7 @@ Then in any project: `/elevate:setup` (flags: `--dry-run`, `--yes`).
 ## Develop
 
 ```bash
-npm test              # 52 unit tests (node --test, zero deps; Node 20 + 24)
+npm test              # 72 unit tests (node --test, zero deps; Node 20 + 24)
 npm run validate      # manifest/frontmatter/hooks lint
 claude plugin validate .
 claude --plugin-dir . # live session for manual testing (/reload-plugins after edits)
@@ -62,7 +63,7 @@ E2E: `docs/superpowers/verification/m1-e2e-protocol.md` (latest results: `2026-0
 | M1 | Bootstrap engine (setup phases 0–5), memory system, universal hooks, health | ✅ shipped (v0.1.0) |
 | M2 | `/work` loop, `/verify`, done-gate, stack quality-gate library, `/update`, `/consolidate` | ✅ shipped (v0.2.0) |
 | M3 | Discovery engine (token-cost-aware MCP/plugin curation), `/retro`, statusline | ✅ shipped (v0.3.0) |
-| M4 | `/autopilot` (capped autonomous loop), CI review generation, preference profile | planned |
+| M4 | `/autopilot` (capped autonomous loop), CI review generation, preference profile | ✅ shipped (v0.4.0) |
 
 ## Design docs
 
