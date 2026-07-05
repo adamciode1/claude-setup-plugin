@@ -36,3 +36,8 @@ Run each check, capture real output, build the scorecard:
 8. Finish with: what was installed · where · the rituals to start using now
    (`/elevate:handoff`, `/elevate:remember`, `/elevate:verify` before claiming done,
    `/elevate:work` for non-trivial tasks) · "run /elevate:health anytime".
+
+**Extras verification:** for each installed plugin, confirm it appears in `/plugin list`
+output (or note "restart required to confirm" — that is a ⚠️, not a ❌). For `.mcp.json`
+writes: re-parse the file and confirm the server entry shape. Full MCP connect checks are
+only possible next session — say so in the scorecard rather than guessing.

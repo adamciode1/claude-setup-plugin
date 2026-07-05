@@ -50,3 +50,12 @@ Provenance discipline (spec §7):
   `<!-- elevate:managed:end -->`.
 - JSON: only the key paths recorded in `provenance.ownedPaths`.
 - Re-runs: regenerate managed regions/keys, byte-preserve everything else.
+
+**Extras installation (approved Extras items only):**
+- Plugin rows: run the catalog's install command (`/plugin install <id>@<marketplace>`).
+- MCP rows: prefer the plugin form when the catalog names one; a raw server goes into the
+  project's `.mcp.json` (create or merge — strict JSON, preserve existing servers).
+- CLI rows: nothing to install; record the advice line in the scorecard.
+- Record every installed external under `elevate.json → externals`
+  (`{"externals": {"mcp": ["<id>"], "plugins": ["<id>"], "cli": ["<id>"]}}` — additive key,
+  schema v1 tolerates it) so /elevate:health and /elevate:update can audit them later.

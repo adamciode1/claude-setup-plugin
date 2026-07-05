@@ -3,7 +3,7 @@
 Map merged findings to concrete items. M1 emits ONE bundle; M2/M3 add Quality-gates and
 Extras bundles here without restructuring.
 
-This phase now emits TWO bundles. Items only, no writes.
+This phase now emits THREE bundles. Items only, no writes.
 
 **Core bundle (recommended always):**
 
@@ -33,3 +33,10 @@ exact permission entries proposed. No file writes yet.
 Read `stack-recipes.md` for the exact values. The done-gate item must state plainly:
 "blocks completion claims until /elevate:verify is green; auto-disables after 3 blocks;
 opt out anytime via gates.doneGate=false".
+
+**Extras bundle (M3 — externals; skip entirely for `minimal`):**
+
+Dispatch the `elevate-curator` agent with: the merged Phase-1 findings, the preset, and the
+path `${CLAUDE_SKILL_DIR}/references/catalog.md`. Present its shortlist verbatim as the
+Extras bundle, each item with cost + evidence. The user cherry-picks in Phase 3 like any
+other bundle. Never add items the curator didn't return.
