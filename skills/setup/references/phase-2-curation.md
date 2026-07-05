@@ -3,7 +3,7 @@
 Map merged findings to concrete items. M1 emits ONE bundle; M2/M3 add Quality-gates and
 Extras bundles here without restructuring.
 
-This phase now emits THREE bundles. Items only, no writes.
+This phase now emits THREE bundles plus opt-in Autonomy. Items only, no writes.
 
 **Core bundle (recommended always):**
 
@@ -46,3 +46,13 @@ other bundle. Never add items the curator didn't return.
 `.claude/settings.local.json` (personal, not committed):
 `{ "statusLine": { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/statusline.js"] } }`
 Do not write settings.local.json yourself — print the snippet.
+
+**Autonomy (M4 — opt-in, `standard`/`max` only, never `minimal`):**
+
+| Item | Condition | Cost note |
+|---|---|---|
+| `/elevate:autopilot` + `BACKLOG.md` seed | user opts in AND test baseline expected green | zero standing context (user-only skill); writes `loops.autopilot` (caps) + a seed `BACKLOG.md` |
+| CI review workflow (`.github/workflows/claude-review.yml`) | repo has `.github/` or user wants PR review | zero context; runs in GitHub Actions, needs `ANTHROPIC_API_KEY` secret |
+
+State plainly for autopilot: "autonomous but capped (default 10 iterations / 120 min), reverts
+any item whose tests fail, cancel with `/elevate:autopilot cancel`; requires a green baseline".

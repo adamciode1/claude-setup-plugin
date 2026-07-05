@@ -59,3 +59,14 @@ Provenance discipline (spec §7):
 - Record every installed external under `elevate.json → externals`
   (`{"externals": {"mcp": ["<id>"], "plugins": ["<id>"], "cli": ["<id>"]}}` — additive key,
   schema v1 tolerates it) so /elevate:health and /elevate:update can audit them later.
+
+**Autonomy installation (approved Autonomy items only):**
+- Autopilot: ensure `elevate.json → loops.autopilot` = `{ "enabled": true, "maxIterations": 10,
+  "maxMinutes": 120 }` (caps are mandatory — never write "enabled" without both caps). Copy
+  `${CLAUDE_SKILL_DIR}/../../templates/BACKLOG.md` → `<project>/BACKLOG.md` only if absent
+  (never clobber an existing backlog). `BACKLOG.md` is committed; the run-state in
+  `.claude/elevate/state.json` is not.
+- CI review: copy `${CLAUDE_SKILL_DIR}/../../templates/ci/claude-review.yml` →
+  `<project>/.github/workflows/claude-review.yml` (create dirs; never overwrite an existing
+  workflow — if one exists, print the template and let the user merge). Tell the user to add an
+  `ANTHROPIC_API_KEY` repo secret. Record both under `elevate.json → externals`/provenance.
