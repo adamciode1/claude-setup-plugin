@@ -59,3 +59,19 @@ dated copy of this file (e.g. `2026-07-XX-m1-e2e-results.md`) with actual output
 23. Bloat `decisions.md` past 150 lines → `/elevate:consolidate` → archive created, caps green.
 24. Bump a dependency in package.json → new session shows the drift ping → `/elevate:update`
     proposes the change, re-verifies, scorecard green.
+
+## M3 flows (discovery + self-maintenance)
+
+25. Enrich a fixture: add `"react"` and `"@supabase/supabase-js"` to its package.json
+    dependencies. Run `/elevate:setup --dry-run` → Extras bundle appears, curator shortlist
+    is within the standard budget (≤1,500 tokens), every item exists in catalog.md, evidence
+    cited. Nothing outside the catalog may appear in the shortlist.
+26. Seed a correction: tell Claude "stop using npx for tests, always npm test" twice, then
+    `/elevate:retro` → it proposes a CLAUDE.md line or gotcha capturing exactly that; approve
+    one; verify it was written inside a managed region.
+27. `/elevate:context-audit` on a fixture with a 120-line CLAUDE.md → overBudget true, ≤3
+    trim proposals with estimated savings.
+28. Mechanical: after several `node <plugin>/scripts/verify.js .` runs in the fixture,
+    `usage.jsonl` contains verify events; `readCounts` one-liner (health step 10) returns
+    them; statusline renders task + ctx% from sample stdin (see tests/statusline.test.js
+    input shape).
