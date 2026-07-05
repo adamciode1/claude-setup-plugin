@@ -6,6 +6,7 @@ const path = require('node:path');
 const { readStdinJson, writeOutput, log } = require('./lib/io');
 const { loadConfig, hashManifests, looksLikeProject } = require('./lib/elevate-config');
 const { digestHandoff } = require('./lib/memory-files');
+const telemetry = require('./lib/telemetry');
 
 const PROTOCOL = [
   '[elevate] This project is elevated. Session protocol:',
@@ -39,6 +40,7 @@ function main() {
   const { root, config, errors } = loadConfig(cwd);
   let context = null;
   if (config) {
+    telemetry.record(root, 'session');
     context = buildInjection(root, config);
   } else if (root && errors.length) {
     context = `[elevate] .claude/elevate.json is invalid (${errors[0]}). Suggest running /elevate:health.`;

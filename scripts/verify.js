@@ -34,6 +34,7 @@ function main() {
     console.log(`| ${name} | \`${cmd}\` | ${exit} |`);
   }
   st.recordVerify(root, results, gitHead(root));
+  require('./lib/telemetry').record(root, failed ? 'verify-red' : 'verify-green');
   console.log(failed ? `verify: FAIL (${failed} failing) — evidence recorded` : 'verify: OK — evidence recorded');
   process.exit(failed ? 1 : 0);
 }

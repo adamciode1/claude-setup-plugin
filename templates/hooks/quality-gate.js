@@ -3,7 +3,7 @@
 // Formats the edited file with the project's formatter (commands.formatFile, "{file}"
 // placeholder). Warn-only by design: always exits 0; failures are silent (the formatter is
 // a convenience, never a blocker). Standalone: node built-ins only.
-// elevate:template-version 0.2.0
+// elevate:template-version 0.3.0
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -42,6 +42,10 @@ function main() {
   const cmd = formatCommandFor(readJson(path.join(root, '.claude', 'elevate.json')), filePath);
   if (!cmd) return;
   spawnSync(cmd, { cwd: root, shell: true, timeout: 30000 });
+  try {
+    fs.appendFileSync(path.join(root, '.claude', 'elevate', 'usage.jsonl'),
+      `${JSON.stringify({ at: new Date().toISOString(), event: 'format' })}\n`);
+  } catch { /* fail-open */ }
 }
 
 function selfTest() {

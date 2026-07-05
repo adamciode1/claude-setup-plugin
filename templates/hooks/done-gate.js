@@ -3,7 +3,7 @@
 // Blocks completion claims while a task is in progress without fresh green verification
 // (spec §9.2). Standalone by design: node built-ins only — projects cannot resolve plugin
 // paths. Fail-open everywhere: this file must never be able to trap a session.
-// elevate:template-version 0.2.0
+// elevate:template-version 0.3.0
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -44,6 +44,8 @@ function decide(input, now = Date.now()) {
   try {
     state.blockCount = blocks + 1;
     fs.writeFileSync(stateFile, JSON.stringify(state, null, 2));
+    fs.appendFileSync(path.join(root, '.claude', 'elevate', 'usage.jsonl'),
+      `${JSON.stringify({ at: new Date().toISOString(), event: 'done-gate-block' })}\n`);
   } catch { /* fail-open */ }
   return {
     decision: 'block',
