@@ -12,7 +12,25 @@ Write ONLY items approved in Phase 3, in this order (later files reference earli
 4. **`.claude/elevate.json`** — from `templates/elevate.template.json` per its generation
    notes. `baselines` values are written as `"pending"` here; Phase 5 replaces them with
    `"passing"`/`"failing"`.
-5. **`.gitignore`** — ensure a line `.claude/elevate/` (session state is never committed,
+5. **Generated hooks (Quality-gates bundle only)** — copy approved templates from
+   `${CLAUDE_SKILL_DIR}/../../templates/hooks/` into `<project>/.claude/hooks/` (byte-exact;
+   they are wholly elevate-owned, overwrite freely). Then wire `.claude/settings.json`
+   (merge, never clobber — these entries join `provenance.ownedPaths` under
+   `".claude/settings.json": [..., "hooks.Stop[elevate]", "hooks.PostToolUse[elevate]"]`):
+
+   "hooks": {
+     "Stop": [ { "hooks": [ { "type": "command", "command": "node",
+       "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/done-gate.js"], "timeout": 15 } ] } ],
+     "PostToolUse": [ { "matcher": "Edit|Write", "hooks": [ { "type": "command", "command": "node",
+       "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/quality-gate.js"], "timeout": 30 } ] } ]
+   }
+
+   Only wire entries whose gate was approved (done-gate entry only if doneGate item approved;
+   PostToolUse entry only if format-on-edit approved). Set `gates.formatOnEdit`,
+   `gates.formatExtensions`, `commands.formatFile`, `commands.lint` from `stack-recipes.md`.
+   `gates.doneGate` is written `false` here — Phase 5 flips it to `true` only after the test
+   baseline verifies green (never enable a gate against an unproven baseline).
+6. **`.gitignore`** — ensure a line `.claude/elevate/` (session state is never committed,
    spec §9.1) and `.claude/settings.local.json`.
 
 Template generation notes (elevate.template.json): include in `commands`/`baselines` ONLY

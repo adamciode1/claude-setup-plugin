@@ -11,8 +11,14 @@ Run each check, capture real output, build the scorecard:
      baselines never block setup). Note it prominently in the scorecard.
    - command not found / won't start → remove it from `commands`, list under scorecard ❌ with
      the error (a command we cannot run must not be recorded as usable).
-3. **Plugin hook self-tests** — run `node <plugin>/scripts/<hook>.js --self-test` for all four
-   scripts (resolve `<plugin>` as `${CLAUDE_SKILL_DIR}/../../`). All must print `OK`.
+3. **Hook self-tests** — plugin hooks: `node <plugin>/scripts/<hook>.js --self-test` for all four
+   (session-start, pre-compact, session-end, safety-net). Generated hooks (if the
+   Quality-gates bundle was approved): `node .claude/hooks/done-gate.js --self-test` and
+   `node .claude/hooks/quality-gate.js --self-test` — all must print `OK`. Also `JSON.parse`
+   the settings.json hooks entries you wired.
+3b. **Gate arming** — if the done-gate item was approved AND `baselines.test` came back
+   "passing" in step 2: set `gates.doneGate = true` in `.claude/elevate.json` now. Red or
+   missing baseline → leave `false` and add a scorecard ⚠️ row explaining why.
 4. **Memory bank** — all four files exist and `context.md` has no `{{` placeholders left.
 5. **CLAUDE.md** — managed block present, total length ≤100 lines, no `{{` left.
 6. **Scorecard** — print:
@@ -27,5 +33,6 @@ Run each check, capture real output, build the scorecard:
 7. **Commit** — if the user approved committing in Phase 3:
    `git add CLAUDE.md .claude/settings.json .claude/elevate.json .claude/memory/ .gitignore`
    then commit: `chore: elevate bootstrap (core bundle)`.
-8. Finish with: what was installed · where · the two rituals to start using now
-   (`/elevate:handoff`, `/elevate:remember`) · "run /elevate:health anytime".
+8. Finish with: what was installed · where · the rituals to start using now
+   (`/elevate:handoff`, `/elevate:remember`, `/elevate:verify` before claiming done,
+   `/elevate:work` for non-trivial tasks) · "run /elevate:health anytime".

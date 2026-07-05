@@ -3,6 +3,8 @@
 Map merged findings to concrete items. M1 emits ONE bundle; M2/M3 add Quality-gates and
 Extras bundles here without restructuring.
 
+This phase now emits TWO bundles. Items only, no writes.
+
 **Core bundle (recommended always):**
 
 | Item | Source signals | Cost note |
@@ -19,3 +21,15 @@ Extras bundles here without restructuring.
 
 **Output of this phase:** the item list with a one-line rationale each (cite evidence) and the
 exact permission entries proposed. No file writes yet.
+
+**Quality-gates bundle (M2 — offer for `standard`/`max`; skip for `minimal`):**
+
+| Item | Condition | Cost note |
+|---|---|---|
+| format-on-edit hook (`.claude/hooks/quality-gate.js`) | formatter detected per `stack-recipes.md` | zero context; ~30s worst-case per edit |
+| done-gate (`.claude/hooks/done-gate.js` + Stop hook entry) | preset standard/max AND test baseline expected green | zero context; blocks unverified "done" claims, triple runaway protection |
+| `commands.lint` / `commands.formatFile` in elevate.json | per recipe row | enables /elevate:verify lint evidence |
+
+Read `stack-recipes.md` for the exact values. The done-gate item must state plainly:
+"blocks completion claims until /elevate:verify is green; auto-disables after 3 blocks;
+opt out anytime via gates.doneGate=false".
