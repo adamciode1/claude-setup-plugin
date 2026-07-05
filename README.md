@@ -27,6 +27,10 @@ force-push to main, hard resets), SessionEnd housekeeping.
 - `/elevate:resume` — orient from the last handoff at session start.
 - `/elevate:remember <fact>` — capture a decision/gotcha into the bank as it happens.
 - `/elevate:health` — audit config, baselines, hooks, memory caps anytime.
+- `/elevate:work <task>` — guided loop: plan → TDD → fresh review → verify → commit.
+- `/elevate:verify` — run the project's checks and record done-gate evidence.
+- `/elevate:update` — sync config after dependency/toolchain drift.
+- `/elevate:consolidate` — garbage-collect the memory bank.
 
 ## Install
 
@@ -40,7 +44,7 @@ Then in any project: `/elevate:setup` (flags: `--dry-run`, `--yes`).
 ## Develop
 
 ```bash
-npm test              # 33 unit tests (node --test, zero deps; Node 20 + 24)
+npm test              # 52 unit tests (node --test, zero deps; Node 20 + 24)
 npm run validate      # manifest/frontmatter/hooks lint
 claude plugin validate .
 claude --plugin-dir . # live session for manual testing (/reload-plugins after edits)
@@ -54,7 +58,7 @@ E2E: `docs/superpowers/verification/m1-e2e-protocol.md` (latest results: `2026-0
 |---|---|---|
 | M0 | Plugin skeleton, shared libs, validator, CI (ubuntu+windows × node 20+24) | ✅ shipped |
 | M1 | Bootstrap engine (setup phases 0–5), memory system, universal hooks, health | ✅ shipped (v0.1.0) |
-| M2 | `/work` loop, `/verify`, done-gate, stack quality-gate library, `/update`, `/consolidate` | planned |
+| M2 | `/work` loop, `/verify`, done-gate, stack quality-gate library, `/update`, `/consolidate` | ✅ shipped (v0.2.0) |
 | M3 | Discovery engine (token-cost-aware MCP/plugin curation), `/retro`, statusline | planned |
 | M4 | `/autopilot` (capped autonomous loop), CI review generation, preference profile | planned |
 
