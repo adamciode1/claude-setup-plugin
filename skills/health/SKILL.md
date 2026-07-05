@@ -12,6 +12,8 @@ approves a fix.
 2. **Elevated** — find `.claude/elevate.json` walking up from cwd. Absent → report "not
    elevated — /elevate:setup" and STOP (that's the whole report).
 3. **Contract valid** — parse it; check `version === 1`, `commands`, `gates`, `memory.bank`.
+   If `loops.autopilot.enabled` is true, assert BOTH caps are present and positive
+   (`maxIterations > 0`, `maxMinutes > 0`) — enabled autopilot without caps is a ❌ (fix now).
 4. **Hook self-tests** — plugin: `node ${CLAUDE_SKILL_DIR}/../../scripts/<s>.js --self-test` for
    session-start, pre-compact, session-end, safety-net; expect `OK` ×4. Generated (when
    present): `node .claude/hooks/done-gate.js --self-test` and
