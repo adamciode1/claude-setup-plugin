@@ -40,3 +40,9 @@ Dispatch the `elevate-curator` agent with: the merged Phase-1 findings, the pres
 path `${CLAUDE_SKILL_DIR}/references/catalog.md`. Present its shortlist verbatim as the
 Extras bundle, each item with cost + evidence. The user cherry-picks in Phase 3 like any
 other bundle. Never add items the curator didn't return.
+
+**Statusline (optional, zero context cost — offer with the Extras bundle):** copy
+`templates/statusline.js` → `.claude/hooks/statusline.js`, then tell the user to add to
+`.claude/settings.local.json` (personal, not committed):
+`{ "statusLine": { "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/statusline.js"] } }`
+Do not write settings.local.json yourself — print the snippet.
