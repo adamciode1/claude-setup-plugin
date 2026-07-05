@@ -20,3 +20,11 @@ report format."
 - Command conflicts (e.g., CI runs `pnpm test`, package.json says `npm test`): prefer the
   manifest, note the conflict for Phase 5 to verify.
 - Risk findings become permission DENY candidates in Phase 2 — they are not optional extras.
+
+## Preference pre-seed (M4)
+Before proposing bundles, read the cross-project profile:
+`node ${CLAUDE_SKILL_DIR}/../../scripts/lib/profile.js get` (fails silent → `{}` when unset).
+Treat its `preferences` as soft defaults the user has expressed elsewhere (e.g. commit style,
+comment policy) — fold them into the CLAUDE.md/permission proposals in Phase 2, each still shown
+for approval in Phase 3. Never apply a preference silently; always surface "pre-seeded from your
+elevate profile" so the user can decline.

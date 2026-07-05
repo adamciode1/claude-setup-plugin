@@ -24,5 +24,11 @@ conversation (you have it in context — no transcript files needed) and harvest
      gate toggle with the tradeoff stated.
 3. **Propose at most 3 changes** — highest-frequency signals first, exact diff/content for
    each, one-line why. Fewer, sharper proposals beat a laundry list.
-4. Apply ONLY what the user approves; show exactly what was written where. Nothing
+4. **Cross-project preference?** If a correction is a durable *personal* preference that will
+   recur in OTHER projects (e.g. "always conventional commits", "never add code comments"),
+   offer to store it globally:
+   `node ${CLAUDE_SKILL_DIR}/../../scripts/lib/profile.js set <key> "<value>"`
+   (writes `$CLAUDE_PLUGIN_DATA/profile.json`; future `/elevate:setup` runs pre-seed from it).
+   Project-specific rules still go to CLAUDE.md/gotchas, not the profile.
+5. Apply ONLY what the user approves; show exactly what was written where. Nothing
    approved → say "no changes" and stop. Never edit outside managed regions/owned keys.
