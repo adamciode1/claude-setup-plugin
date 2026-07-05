@@ -75,3 +75,19 @@ dated copy of this file (e.g. `2026-07-XX-m1-e2e-results.md`) with actual output
     `usage.jsonl` contains verify events; `readCounts` one-liner (health step 10) returns
     them; statusline renders task + ctx% from sample stdin (see tests/statusline.test.js
     input shape).
+
+## M4 flows (autonomy + polish)
+
+29. Mechanical autopilot caps (no session): in a fixture with a `BACKLOG.md` of three `- [ ]`
+    items, `node <plugin>/scripts/lib/autopilot.js . start 2 120` → `node .../autopilot.js . tick`
+    twice → `node .../autopilot.js . check` returns `"go": false` with "max iterations". `cancel`
+    then `check` → false "cancel requested".
+30. Backlog mutation: `node <plugin>/scripts/lib/backlog.js . next` returns the top item;
+    `... done 0` flips it to `- [x]`; `... fail 1 "reason"` flips to `- [!] … — reason`.
+31. Live autopilot (interactive, capped): seed a 5-item BACKLOG.md of small, real tasks in the
+    fixture; `/elevate:autopilot --max-iterations 5` → each item goes through work→verify→commit
+    or revert+note; ends with a scorecard; `git log` shows one commit per green item;
+    `/elevate:autopilot cancel` mid-run stops it. (Spec §16 M4 acceptance.)
+32. CI + profile: confirm `.github/workflows/claude-review.yml` exists after setup with Autonomy
+    approved; `node <plugin>/scripts/lib/profile.js set commits conventional` then `... get`
+    shows it; a fresh `/elevate:setup --dry-run` mentions the pre-seeded preference.
